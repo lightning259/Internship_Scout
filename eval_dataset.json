@@ -1,0 +1,27 @@
+[
+  {
+    "title": "Backend Software Engineer Intern",
+    "description": "Looking for a Backend Intern proficient in Python, SQL, REST APIs, and Docker. Experience with FastAPI is a plus.",
+    "expected_match": true
+  },
+  {
+    "title": "AI / LLM Engineering Intern",
+    "description": "Join our AI team to build structured extraction pipelines using Python, Pydantic, and Gemini or OpenAI APIs.",
+    "expected_match": true
+  },
+  {
+    "title": "iOS Mobile Engineer Intern",
+    "description": "Build native iOS features in Swift and SwiftUI. Requires experience with Xcode, UIKit, and CoreData.",
+    "expected_match": false
+  },
+  {
+    "title": "Embedded Firmware Intern",
+    "description": "Develop low-level C and C++ firmware for microcontrollers, RTOS, and hardware bring-up using JTAG.",
+    "expected_match": false
+  },
+  {
+    "title": "Data Platform Intern",
+    "description": "Work with Python, SQL, and Docker to build reliable data ingestion pipelines and internal APIs.",
+    "expected_match": true
+  }
+]

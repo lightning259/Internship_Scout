@@ -1,0 +1,81 @@
+import json
+import os
+import time
+from pathlib import Path
+from dotenv import load_dotenv
+from google import genai
+
+from fetch_jobs import fetch_greenhouse_jobs, filter_internships
+from extract_skills import extract_job_skills
+from match_jobs import match_job_to_resume
+
+load_dotenv()
+
+COMPANIES = ["stripe", "databricks"]
+CACHE_PATH = Path("data/results.json")
+MATCH_THRESHOLD = 7
+
+
+def load_cache() -> dict[str, dict]:
+    if CACHE_PATH.exists():
+        return json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+    return {}
+
+
+def save_cache(cache: dict[str, dict]) -> None:
+    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CACHE_PATH.write_text(json.dumps(cache, indent=2), encoding="utf-8")
+
+
+def run_pipeline() -> None:
+    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+    resume_text = Path("resume.txt").read_text(encoding="utf-8")
+    cache = load_cache()
+
+    all_jobs = []
+    for company in COMPANIES:
+        raw = fetch_greenhouse_jobs(company)
+        all_jobs.extend(filter_internships(raw, company))
+
+    print(f"Fetched {len(all_jobs)} internship(s) across {COMPANIES}.\n")
+
+    for job in all_jobs:
+        url = job["url"]
+        if url in cache:
+            continue
+
+        print(f"Processing: {job['title']} ({job['company']})...")
+        extracted = extract_job_skills(client, job["title"], job["description"])
+        match = match_job_to_resume(client, job["title"], extracted, resume_text)
+
+        cache[url] = {
+            "title": job["title"],
+            "company": job["company"],
+            "location": job["location"],
+            "url": url,
+            "match_score": match.match_score,
+            "matching_skills": match.matching_skills,
+            "missing_skills": match.missing_skills,
+            "explanation": match.explanation,
+        }
+        save_cache(cache)
+        time.sleep(8)  # Stay under 15 RPM free-tier limit (2 calls per job)
+
+    ranked = sorted(cache.values(), key=lambda x: x["match_score"], reverse=True)
+    top_matches = [j for j in ranked if j["match_score"] >= MATCH_THRESHOLD]
+    low_matches = [j for j in ranked if j["match_score"] < MATCH_THRESHOLD]
+
+    print(f"\n=== TOP MATCHES ({len(top_matches)}) ===")
+    for j in top_matches:
+        print(f"[{j['match_score']}/10] {j['title']} @ {j['company']} ({j['location']})")
+        print(f"   Why: {j['explanation']}")
+        print(f"   Gaps: {', '.join(j['missing_skills']) or 'None'}")
+        print(f"   URL: {j['url']}\n")
+
+    print(f"=== LOW MATCHES / SKIPPED ({len(low_matches)}) ===")
+    for j in low_matches:
+        print(f"[{j['match_score']}/10] {j['title']} @ {j['company']} - {j['url']}")
+
+
+if __name__ == "__main__":
+    run_pipeline()
