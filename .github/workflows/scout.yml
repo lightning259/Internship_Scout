@@ -1,0 +1,25 @@
+name: Daily Internship Scout
+
+on:
+  schedule:
+    - cron: "0 1 * * *" # Runs daily at 01:00 UTC (9:00 AM SGT)
+  workflow_dispatch: # Allows manual trigger from GitHub Actions tab
+
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Internship Scout
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python run_pipeline.py
