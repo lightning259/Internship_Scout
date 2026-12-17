@@ -26,6 +26,7 @@ def filter_internships(jobs: list[dict], company: str) -> list[dict]:
                 "company": company,
                 "location": job.get("location", {}).get("name", "Unknown"),
                 "url": job.get("absolute_url", ""),
+                "description": job.get("content",""),
             }
         )
     return internships
