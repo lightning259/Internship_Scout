@@ -1,0 +1,5 @@
+Skills: Python, SQL, Git, FastAPI, Docker, REST APIs, Pydantic, LLM APIs (Gemini)
+
+Projects:
+- AI Internship Scout: Built an end-to-end pipeline fetching real job postings from Greenhouse APIs and extracting structured skills using Gemini Structured Outputs and Pydantic.
+- Personal Portfolio API: Built a REST API with FastAPI and PostgreSQL, containerized with Docker.

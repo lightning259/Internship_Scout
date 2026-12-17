@@ -4,6 +4,7 @@ from google import genai
 from pydantic import BaseModel
 
 from fetch_jobs import fetch_greenhouse_jobs, filter_internships
+from llm_utils import generate_with_retry
 
 load_dotenv()
 
@@ -22,15 +23,12 @@ def extract_job_skills(client: genai.Client, title: str, description: str) -> Jo
     Description:
     {description}
     """
-    response = client.models.generate_content(
+    return generate_with_retry(
+        client=client,
         model="gemini-3.5-flash-lite",
         contents=prompt,
-        config={
-            "response_mime_type": "application/json",
-            "response_schema": JobExtraction,
-        },
+        response_schema=JobExtraction,
     )
-    return response.parsed
 
 
 if __name__ == "__main__":
