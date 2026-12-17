@@ -1,5 +1,10 @@
-Skills: Python, SQL, Git, FastAPI, Docker, REST APIs, Pydantic, LLM APIs (Gemini)
+Skills: Microsoft Excel, Microsoft Words, Microsoft PowerPoint, Python, Java, SQL, English & Mandarin
 
 Projects:
-- AI Internship Scout: Built an end-to-end pipeline fetching real job postings from Greenhouse APIs and extracting structured skills using Gemini Structured Outputs and Pydantic.
-- Personal Portfolio API: Built a REST API with FastAPI and PostgreSQL, containerized with Docker.
+- CDAC Online Zoom Sessions: Designed and implemented online zoom sessions to engage young populous, cultivating their interest for Chinese language and culture while staying at home during COVID-19.
+
+Experience:
+- Sergeant of the Mechanised Engineer Company (Jan 2022– Nov 2024): Managed and maintained armored vehicles and bridges, handled digital and paper logs, and trained junior crew members.
+- Ernst & Young People Advisory Services (Feb 2025 - Jul 2025): Managed and processed large confidential datasets from clients, maintained the department's Excel-based task tracker, and collaborated remotely with overseas managers.
+- SCS – AWS GenAI (Foundational) Programme (Jan 2026 - Mar 2026): Planned and scoped generative AI projects and built/deployed no-code ML and generative AI solutions using Amazon SageMaker Canvas.
+- EY Artificial Intelligence – AI Engineering – Bronze Learning (May 2025 – Jun 2025): Applied AI Engineering principles to develop and manage machine learning models and leveraged LLM frameworks such as LangChain.

@@ -1,4 +1,5 @@
 import json
+import re
 import urllib.request
 
 GREENHOUSE_URL = "https://boards-api.greenhouse.io/v1/boards/{company}/jobs?content=true"
@@ -17,7 +18,7 @@ def filter_internships(jobs: list[dict], company: str) -> list[dict]:
     internships = []
     for job in jobs:
         title = job.get("title", "")
-        if "intern" not in title.lower():
+        if not re.search(r"\bintern(ship)?s?\b", title, re.IGNORECASE):
             continue
 
         internships.append(
