@@ -7,7 +7,7 @@ from google import genai
 
 from fetch_jobs import fetch_greenhouse_jobs, filter_internships
 from extract_skills import extract_job_skills
-from llm_utils import cosine_similarity, get_embedding
+from llm_utils import compute_hybrid_score, cosine_similarity, get_embedding
 from match_jobs import match_job_to_resume
 
 load_dotenv()
@@ -63,24 +63,29 @@ def run_pipeline() -> None:
             sim = cosine_similarity(resume_emb, job_emb)
             scored_candidates.append((sim, job))
         scored_candidates.sort(key=lambda x: x[0], reverse=True)
-        candidates = [job for _, job in scored_candidates[:TOP_K_RETRIEVAL]]
+        candidates = scored_candidates[:TOP_K_RETRIEVAL]
         print(f"Stage 2 (Reranking): Sending top {len(candidates)} candidate(s) to LLM...\n")
     else:
         candidates = []
 
-    for job in candidates:
+    for sim, job in candidates:
         url = job["url"]
 
         print(f"Processing: {job['title']} ({job['company']})...")
         extracted = extract_job_skills(client, job["title"], job["description"])
         match = match_job_to_resume(client, job["title"], extracted, resume_text)
+        hybrid = compute_hybrid_score(
+            match.match_score, sim, resume_text, extracted.required_skills
+        )
 
         cache[url] = {
             "title": job["title"],
             "company": job["company"],
             "location": job["location"],
             "url": url,
-            "match_score": match.match_score,
+            "match_score": hybrid,
+            "llm_score": match.match_score,
+            "cosine_sim": round(sim, 3),
             "matching_skills": match.matching_skills,
             "missing_skills": match.missing_skills,
             "explanation": match.explanation,

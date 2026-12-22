@@ -50,3 +50,25 @@ def cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:
     if norm_a == 0 or norm_b == 0:
         return 0.0
     return dot / (norm_a * norm_b)
+
+
+def compute_hybrid_score(
+    llm_score: int,
+    cosine_sim: float,
+    resume_text: str,
+    required_skills: list[str],
+    weights: tuple[float, float, float] = (0.5, 0.3, 0.2),
+) -> float:
+    """Combine LLM score, embedding similarity, and exact skill overlap into a 0-10 score."""
+    w_llm, w_sim, w_overlap = weights
+    llm_norm = max(0.0, min(1.0, llm_score / 10.0))
+    sim_norm = max(0.0, min(1.0, cosine_sim))
+
+    if required_skills:
+        resume_lower = resume_text.lower()
+        matched = sum(1 for s in required_skills if s.lower() in resume_lower)
+        overlap = matched / len(required_skills)
+    else:
+        overlap = 0.0
+
+    return round(10.0 * (w_llm * llm_norm + w_sim * sim_norm + w_overlap * overlap), 1)
