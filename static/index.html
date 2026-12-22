@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternshipScout | AI Internship Scout</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff', 100: '#e0e7ff', 500: '#6366f1',
+                            600: '#4f46e5', 700: '#4338ca', 900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Navigation Header -->
+    <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2.5 cursor-pointer" onclick="switchTab('explore')">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white shadow-sm">
+                        <i class="fa-solid fa-bolt text-lg"></i>
+                    </div>
+                    <span class="text-xl font-bold tracking-tight text-slate-900">Internship<span class="text-brand-600">Scout</span></span>
+                </div>
+
+                <nav class="hidden md:flex items-center space-x-1">
+                    <button onclick="switchTab('explore')" id="nav-explore" class="px-4 py-2 rounded-lg text-sm font-semibold text-brand-600 bg-brand-50 transition-colors">
+                        Top Matches
+                    </button>
+                    <button onclick="switchTab('skipped')" id="nav-skipped" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                        Low Matches
+                    </button>
+                    <button onclick="switchTab('saved')" id="nav-saved" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors flex items-center gap-2">
+                        KIV <span id="saved-count-badge" class="hidden bg-slate-200 text-slate-700 text-xs px-2 py-0.5 rounded-full font-bold">0</span>
+                    </button>
+                    <button onclick="switchTab('applied')" id="nav-applied" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors flex items-center gap-2">
+                        Applied <span id="applied-count-badge" class="hidden bg-emerald-100 text-emerald-700 text-xs px-2 py-0.5 rounded-full font-bold">0</span>
+                    </button>
+                </nav>
+
+                <div class="flex items-center space-x-3">
+                    <label class="cursor-pointer inline-flex items-center px-3.5 py-2 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-sm">
+                        <i class="fa-regular fa-file-pdf mr-2 text-rose-500"></i> Upload Resume
+                        <input type="file" id="resume-upload" accept=".pdf,.docx,.txt" class="hidden" onchange="handleResumeUpload(event)">
+                    </label>
+                    <button onclick="runScout()" id="scout-btn" class="inline-flex items-center px-3.5 py-2 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-colors shadow-sm">
+                        <i class="fa-solid fa-rotate mr-2"></i> Scout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Search Section -->
+    <section id="hero-section" class="bg-gradient-to-b from-white to-slate-50 border-b border-slate-200/60 py-10 sm:py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-100 mb-4">
+                <span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
+                AI-Powered Internship Matching
+            </span>
+            <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight max-w-3xl mx-auto leading-tight">
+                Launch your career with <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-indigo-500">top internships</span>
+            </h1>
+
+            <!-- Search Bar Container -->
+            <div class="mt-8 max-w-4xl mx-auto bg-white p-2 rounded-2xl shadow-lg shadow-slate-200/60 border border-slate-200 flex flex-col sm:flex-row gap-2">
+                <div class="flex-1 flex items-center px-3 py-2 border-b sm:border-b-0 sm:border-r border-slate-100">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 mr-3"></i>
+                    <input type="text" id="search-input" placeholder="Role, skill, or company (e.g. Data, Stripe, Python)" class="w-full text-sm text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent">
+                </div>
+                <div class="flex-1 sm:max-w-[220px] flex items-center px-3 py-2 border-b sm:border-b-0 sm:border-r border-slate-100">
+                    <i class="fa-solid fa-location-dot text-slate-400 mr-3"></i>
+                    <input type="text" id="location-filter" placeholder="Location (e.g. Singapore)" class="w-full text-sm text-slate-700 placeholder-slate-400 focus:outline-none bg-transparent">
+                </div>
+                <button onclick="renderInternships()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition-all shadow-sm">
+                    Filter
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Telemetry Bar -->
+        <div class="grid grid-cols-3 gap-3 mb-6">
+            <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">LLM Calls</span>
+                <span id="tel-calls" class="text-sm font-bold text-slate-900">0</span>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Total Tokens</span>
+                <span id="tel-tokens" class="text-sm font-bold text-slate-900">0</span>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Avg Latency</span>
+                <span id="tel-latency" class="text-sm font-bold text-slate-900">0 ms</span>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h2 id="view-title" class="text-xl font-bold text-slate-900">Top Matches</h2>
+                <p id="results-count" class="text-sm text-slate-500 mt-0.5">Loading...</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <label for="sort-select" class="text-xs font-medium text-slate-500 uppercase tracking-wider">Sort by:</label>
+                <select id="sort-select" onchange="renderInternships()" class="text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                    <option value="score_desc">Match Score (High to Low)</option>
+                    <option value="score_asc">Match Score (Low to High)</option>
+                    <option value="company_asc">Company (A–Z)</option>
+                    <option value="title_asc">Title (A–Z)</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="internships-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+        <div id="empty-state" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-200 border-dashed">
+            <h3 class="text-lg font-bold text-slate-900">No internships found</h3>
+            <p class="text-sm text-slate-500 mt-1">Try adjusting your search or location filter, or click Scout to fetch jobs.</p>
+        </div>
+    </main>
+
+    <!-- Details Modal -->
+    <div id="job-modal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+        <div class="flex items-end sm:items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeModal()"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+            <div class="inline-block align-bottom bg-white rounded-t-3xl sm:rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl w-full border border-slate-200">
+                <div class="px-6 py-5 border-b border-slate-100 flex items-start justify-between bg-slate-50/50">
+                    <div>
+                        <h3 id="modal-role" class="text-xl font-bold text-slate-900"></h3>
+                        <p id="modal-company" class="text-sm font-medium text-slate-600"></p>
+                    </div>
+                    <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="px-6 py-6 space-y-5">
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">AI Match Explanation</h4>
+                        <p id="modal-explanation" class="text-sm text-slate-700 leading-relaxed"></p>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Skill Gaps</h4>
+                        <div id="modal-gaps" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                    <div class="flex gap-3 pt-4 border-t border-slate-100">
+                        <a id="modal-link" href="#" target="_blank" class="flex-1 text-center py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">
+                            Open Posting ↗
+                        </a>
+                        <button onclick="setFeedback(activeJob.url, 'Apply')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Apply</button>
+                        <button onclick="setFeedback(activeJob.url, 'KIV')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold">KIV</button>
+                        <button onclick="setFeedback(activeJob.url, 'Reject')" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm font-semibold">Reject</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-medium">
+            <i class="fa-solid fa-circle-info text-brand-400"></i>
+            <span id="toast-message"></span>
+        </div>
+    </div>
+
+    <script>
+        let allJobs = [];
+        let currentTab = 'explore';
+        let activeJob = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchJobs();
+            document.getElementById('search-input').addEventListener('input', renderInternships);
+            document.getElementById('location-filter').addEventListener('input', renderInternships);
+        });
+
+        async function fetchJobs() {
+            const [jobsRes, telRes] = await Promise.all([fetch('/api/jobs'), fetch('/api/telemetry')]);
+            const data = await jobsRes.json();
+            const tel = await telRes.json();
+            document.getElementById('tel-calls').textContent = tel.total_calls || 0;
+            document.getElementById('tel-tokens').textContent = ((tel.total_prompt_tokens || 0) + (tel.total_output_tokens || 0)).toLocaleString();
+            document.getElementById('tel-latency').textContent = `${Math.round(tel.avg_latency_ms || 0)} ms`;
+            allJobs = data.jobs || [];
+            updateBadges();
+            renderInternships();
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const titles = {
+                explore: 'Top Matches (Score ≥ 7)',
+                skipped: 'Low Matches / Skipped (Score < 7)',
+                saved: 'KIV (Keep In View)',
+                applied: 'Applied Internships'
+            };
+            document.getElementById('view-title').textContent = titles[tab];
+            ['explore', 'skipped', 'saved', 'applied'].forEach(t => {
+                const btn = document.getElementById(`nav-${t}`);
+                btn.className = t === tab
+                    ? "px-4 py-2 rounded-lg text-sm font-semibold text-brand-600 bg-brand-50 transition-colors flex items-center gap-2"
+                    : "px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors flex items-center gap-2";
+            });
+            renderInternships();
+        }
+
+        function updateBadges() {
+            const kivCount = allJobs.filter(j => j.status === 'KIV').length;
+            const appCount = allJobs.filter(j => j.status === 'Apply').length;
+            const sb = document.getElementById('saved-count-badge');
+            const ab = document.getElementById('applied-count-badge');
+            sb.textContent = kivCount; sb.classList.toggle('hidden', kivCount === 0);
+            ab.textContent = appCount; ab.classList.toggle('hidden', appCount === 0);
+        }
+
+        function renderInternships() {
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const loc = document.getElementById('location-filter').value.trim().toLowerCase();
+
+            let list = allJobs.filter(j => {
+                if (currentTab === 'explore') return j.match_score >= 7 && j.status !== 'Reject';
+                if (currentTab === 'skipped') return j.match_score < 7 && j.status !== 'Reject';
+                if (currentTab === 'saved') return j.status === 'KIV';
+                if (currentTab === 'applied') return j.status === 'Apply';
+                return true;
+            });
+
+            if (query) {
+                list = list.filter(j =>
+                    j.title.toLowerCase().includes(query) ||
+                    j.company.toLowerCase().includes(query) ||
+                    j.explanation.toLowerCase().includes(query)
+                );
+            }
+            if (loc) {
+                list = list.filter(j => (j.location || '').toLowerCase().includes(loc));
+            }
+
+            const sortBy = document.getElementById('sort-select').value;
+            if (sortBy === 'score_asc') {
+                list.sort((a, b) => a.match_score - b.match_score);
+            } else if (sortBy === 'company_asc') {
+                list.sort((a, b) => (a.company || '').localeCompare(b.company || ''));
+            } else if (sortBy === 'title_asc') {
+                list.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+            } else {
+                list.sort((a, b) => b.match_score - a.match_score);
+            }
+
+            document.getElementById('results-count').textContent = `Showing ${list.length} opportunities`;
+            const grid = document.getElementById('internships-grid');
+            const empty = document.getElementById('empty-state');
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            grid.innerHTML = list.map(job => {
+                const badgeColor = job.match_score >= 7 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700';
+                return `
+                <article onclick='openModal(${JSON.stringify(job).replace(/'/g, "&#39;")})' class="group bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-brand-300 transition-all cursor-pointer flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between mb-3">
+                            <div>
+                                <h3 class="font-bold text-slate-900 group-hover:text-brand-600 transition-colors leading-snug">${job.title}</h3>
+                                <p class="text-sm font-medium text-slate-500">${job.company}</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${badgeColor}">${job.match_score}/10</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-3"><i class="fa-solid fa-location-dot mr-1"></i> ${job.location}</p>
+                        <p class="text-xs text-slate-600 line-clamp-3 mb-4">${job.explanation}</p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <span class="font-semibold text-slate-500">Status: ${job.status}</span>
+                        <span class="font-semibold text-brand-600">Details & Apply →</span>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        function openModal(job) {
+            activeJob = job;
+            document.getElementById('modal-role').textContent = `${job.match_score}/10 — ${job.title}`;
+            document.getElementById('modal-company').textContent = `${job.company} • ${job.location}`;
+            document.getElementById('modal-explanation').textContent = job.explanation;
+            document.getElementById('modal-link').href = job.url;
+            document.getElementById('modal-gaps').innerHTML = (job.missing_skills || []).length
+                ? job.missing_skills.map(s => `<span class="text-xs bg-rose-50 text-rose-700 px-2.5 py-1 rounded-md font-medium">${s}</span>`).join('')
+                : '<span class="text-xs text-emerald-600 font-medium">No major skill gaps!</span>';
+            document.getElementById('job-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('job-modal').classList.add('hidden');
+        }
+
+        async function setFeedback(url, status) {
+            await fetch('/api/feedback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url, status })
+            });
+            showToast(`Marked as ${status}`);
+            closeModal();
+            await fetchJobs();
+        }
+
+        async function handleResumeUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            showToast('Parsing resume...');
+            const formData = new FormData();
+            formData.append('file', file);
+            await fetch('/api/upload-resume', { method: 'POST', body: formData });
+            showToast('Resume parsed! Click Scout to re-score.');
+            await fetchJobs();
+        }
+
+        async function runScout() {
+            const btn = document.getElementById('scout-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Scouting...';
+            await fetch('/api/scout', { method: 'POST' });
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-rotate mr-2"></i> Scout';
+            showToast('Scout complete!');
+            await fetchJobs();
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            t.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 3000);
+        }
+    </script>
+</body>
+</html>
