@@ -5,6 +5,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
 
+from db import get_all_jobs, get_cached_urls, get_telemetry_summary, upsert_job
 from fetch_jobs import fetch_greenhouse_jobs, filter_internships
 from extract_skills import extract_job_skills
 from llm_utils import compute_hybrid_score, cosine_similarity, get_embedding
@@ -41,7 +42,7 @@ def save_cache(cache: dict[str, dict]) -> None:
 def run_pipeline() -> None:
     client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
     resume_text = Path("resume.txt").read_text(encoding="utf-8")
-    cache = load_cache()
+    cached_urls = get_cached_urls()
 
     all_jobs = []
     for company in COMPANIES:
@@ -53,7 +54,7 @@ def run_pipeline() -> None:
 
     print(f"Fetched {len(all_jobs)} internship(s) across {COMPANIES}.\n")
 
-    uncached = [j for j in all_jobs if j["url"] not in cache]
+    uncached = [j for j in all_jobs if j["url"] not in cached_urls]
     if uncached:
         print(f"Stage 1 (Retrieval): Embedding resume and {len(uncached)} new job(s)...")
         resume_emb = get_embedding(client, resume_text)
@@ -78,22 +79,23 @@ def run_pipeline() -> None:
             match.match_score, sim, resume_text, extracted.required_skills
         )
 
-        cache[url] = {
-            "title": job["title"],
-            "company": job["company"],
-            "location": job["location"],
-            "url": url,
-            "match_score": hybrid,
-            "llm_score": match.match_score,
-            "cosine_sim": round(sim, 3),
-            "matching_skills": match.matching_skills,
-            "missing_skills": match.missing_skills,
-            "explanation": match.explanation,
-        }
-        save_cache(cache)
+        upsert_job(
+            {
+                "title": job["title"],
+                "company": job["company"],
+                "location": job["location"],
+                "url": url,
+                "match_score": hybrid,
+                "llm_score": match.match_score,
+                "cosine_sim": round(sim, 3),
+                "matching_skills": match.matching_skills,
+                "missing_skills": match.missing_skills,
+                "explanation": match.explanation,
+            }
+        )
         time.sleep(8)  # Stay under 15 RPM free-tier limit (2 calls per job)
 
-    ranked = sorted(cache.values(), key=lambda x: x["match_score"], reverse=True)
+    ranked = get_all_jobs()
     top_matches = [j for j in ranked if j["match_score"] >= MATCH_THRESHOLD]
     low_matches = [j for j in ranked if j["match_score"] < MATCH_THRESHOLD]
 

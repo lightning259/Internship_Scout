@@ -5,6 +5,8 @@ from google import genai
 from google.genai.errors import APIError
 from pydantic import BaseModel
 
+from db import log_llm_call
+
 RETRYABLE_STATUS_CODES = {429, 503}
 
 
@@ -19,6 +21,7 @@ def generate_with_retry(
     """Call Gemini Structured Outputs with exponential backoff + jitter on 429/503."""
     for attempt in range(max_retries + 1):
         try:
+            start = time.perf_counter()
             response = client.models.generate_content(
                 model=model,
                 contents=contents,
@@ -27,6 +30,11 @@ def generate_with_retry(
                     "response_schema": response_schema,
                 },
             )
+            latency_ms = (time.perf_counter() - start) * 1000
+            usage = getattr(response, "usage_metadata", None)
+            prompt_tokens = getattr(usage, "prompt_token_count", 0) or 0
+            output_tokens = getattr(usage, "candidates_token_count", 0) or 0
+            log_llm_call(model, response_schema.__name__, prompt_tokens, output_tokens, latency_ms)
             return response.parsed
         except APIError as e:
             if e.code not in RETRYABLE_STATUS_CODES or attempt == max_retries:
