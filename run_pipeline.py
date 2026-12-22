@@ -7,13 +7,24 @@ from google import genai
 
 from fetch_jobs import fetch_greenhouse_jobs, filter_internships
 from extract_skills import extract_job_skills
+from llm_utils import cosine_similarity, get_embedding
 from match_jobs import match_job_to_resume
 
 load_dotenv()
 
-COMPANIES = ["stripe", "databricks"]
+COMPANIES = [
+    "stripe",
+    "databricks",
+    "airbnb",
+    "figma",
+    "anthropic",
+    "cloudflare",
+    "reddit",
+    "coinbase",
+]
 CACHE_PATH = Path("data/results.json")
 MATCH_THRESHOLD = 7
+TOP_K_RETRIEVAL = 20
 
 
 def load_cache() -> dict[str, dict]:
@@ -34,15 +45,31 @@ def run_pipeline() -> None:
 
     all_jobs = []
     for company in COMPANIES:
-        raw = fetch_greenhouse_jobs(company)
-        all_jobs.extend(filter_internships(raw, company))
+        try:
+            raw = fetch_greenhouse_jobs(company)
+            all_jobs.extend(filter_internships(raw, company))
+        except Exception as e:
+            print(f"Skipping {company}: {e}")
 
     print(f"Fetched {len(all_jobs)} internship(s) across {COMPANIES}.\n")
 
-    for job in all_jobs:
+    uncached = [j for j in all_jobs if j["url"] not in cache]
+    if uncached:
+        print(f"Stage 1 (Retrieval): Embedding resume and {len(uncached)} new job(s)...")
+        resume_emb = get_embedding(client, resume_text)
+        scored_candidates = []
+        for job in uncached:
+            job_emb = get_embedding(client, f"{job['title']}\n{job['description']}")
+            sim = cosine_similarity(resume_emb, job_emb)
+            scored_candidates.append((sim, job))
+        scored_candidates.sort(key=lambda x: x[0], reverse=True)
+        candidates = [job for _, job in scored_candidates[:TOP_K_RETRIEVAL]]
+        print(f"Stage 2 (Reranking): Sending top {len(candidates)} candidate(s) to LLM...\n")
+    else:
+        candidates = []
+
+    for job in candidates:
         url = job["url"]
-        if url in cache:
-            continue
 
         print(f"Processing: {job['title']} ({job['company']})...")
         extracted = extract_job_skills(client, job["title"], job["description"])
