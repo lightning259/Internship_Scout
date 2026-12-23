@@ -44,7 +44,7 @@ def generate_with_retry(
             time.sleep(delay)
 
 
-def get_embedding(client: genai.Client, text: str, model: str = "text-embedding-004") -> list[float]:
+def get_embedding(client: genai.Client, text: str, model: str = "gemini-embedding-001") -> list[float]:
     """Generate an embedding vector for semantic similarity retrieval."""
     response = client.models.embed_content(model=model, contents=text[:8000])
     return response.embeddings[0].values
