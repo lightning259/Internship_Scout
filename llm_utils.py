@@ -44,10 +44,23 @@ def generate_with_retry(
             time.sleep(delay)
 
 
-def get_embedding(client: genai.Client, text: str, model: str = "gemini-embedding-001") -> list[float]:
-    """Generate an embedding vector for semantic similarity retrieval."""
-    response = client.models.embed_content(model=model, contents=text[:8000])
-    return response.embeddings[0].values
+def get_embedding(
+    client: genai.Client,
+    text: str,
+    model: str = "gemini-embedding-001",
+    max_retries: int = 3,
+) -> list[float]:
+    """Generate an embedding vector with retry on 429/503."""
+    for attempt in range(max_retries + 1):
+        try:
+            response = client.models.embed_content(model=model, contents=text[:2000])
+            return response.embeddings[0].values
+        except APIError as e:
+            if e.code not in RETRYABLE_STATUS_CODES or attempt == max_retries:
+                raise
+            delay = 20.0 * (attempt + 1) + random.uniform(0, 2)
+            print(f"Embedding API returned {e.code}. Retrying in {delay:.1f}s...")
+            time.sleep(delay)
 
 
 def cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:
