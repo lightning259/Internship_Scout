@@ -36,6 +36,11 @@ def serve_index():
     return FileResponse("static/index.html")
 
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
 @app.get("/api/jobs")
 def get_jobs():
     return {"jobs": get_all_jobs()}

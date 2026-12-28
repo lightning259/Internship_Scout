@@ -13,6 +13,12 @@ def temp_db(tmp_path, monkeypatch):
     db.init_db()
 
 
+def test_health():
+    res = client.get("/health")
+    assert res.status_code == 200
+    assert res.json() == {"status": "ok"}
+
+
 def test_get_jobs_empty():
     res = client.get("/api/jobs")
     assert res.status_code == 200
