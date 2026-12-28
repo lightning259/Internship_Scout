@@ -34,6 +34,8 @@ def test_generate_with_retry_recovers_on_503(_mock_sleep):
     client = MagicMock()
     err_503 = APIError(503, {"error": {"message": "overloaded"}})
     ok_resp = MagicMock(parsed=DummySchema(value="ok"))
+    ok_resp.usage_metadata.prompt_token_count = 10
+    ok_resp.usage_metadata.candidates_token_count = 5
     client.models.generate_content.side_effect = [err_503, ok_resp]
 
     result = generate_with_retry(client, "gemini-3.5-flash-lite", "hi", DummySchema, max_retries=2)
